@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASR Meeting Console</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="rail">
+        <div class="brand">
+          <p class="eyebrow" data-i18n="rail.eyebrow">Local Console</p>
+          <h1>ASR Meeting</h1>
+        </div>
+        <div class="language-toggle" id="language-toggle">
+          <button id="lang-zh-button" class="language-button active" type="button">中文</button>
+          <button id="lang-en-button" class="language-button" type="button">EN</button>
+        </div>
+        <div class="rail-card">
+          <span data-i18n="rail.status">Status</span>
+          <strong id="rail-status">Idle</strong>
+        </div>
+        <div class="rail-card">
+          <span data-i18n="rail.mode">Mode</span>
+          <strong id="rail-mode">Offline / CPU</strong>
+        </div>
+        <div class="rail-card accent">
+          <span data-i18n="rail.pipeline">Pipeline</span>
+          <strong id="rail-pipeline">Probe -> Normalize -> VAD -> ASR -> Spk -> Emotion</strong>
+        </div>
+        <div class="rail-card">
+          <span data-i18n="rail.runtime">Runtime Profile</span>
+          <strong id="rail-runtime">Placeholder / Pending</strong>
+        </div>
+      </aside>
+
+      <main class="board">
+        <section class="hero panel">
+          <div>
+            <p class="eyebrow" data-i18n="hero.eyebrow">Meeting Intelligence</p>
+            <h2 data-i18n="hero.title">Upload a recording. Keep every byte local.</h2>
+            <p class="hero-copy" data-i18n="hero.copy">
+              Audio and video files are normalized locally, then processed with a CPU-only pipeline for transcription,
+              speaker diarization, and segment emotion analysis.
+            </p>
+          </div>
+          <div class="hero-metrics">
+            <div>
+              <span data-i18n="hero.metricInput">Input</span>
+              <strong data-i18n="hero.metricInputValue">Audio / Video</strong>
+            </div>
+            <div>
+              <span data-i18n="hero.metricOutput">Output</span>
+              <strong data-i18n="hero.metricOutputValue">TXT / JSON</strong>
+            </div>
+            <div>
+              <span data-i18n="hero.metricEmotion">Emotion</span>
+              <strong data-i18n="hero.metricEmotionValue">3-Class</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="grid">
+          <section class="panel uploader">
+            <div class="panel-header">
+              <p class="eyebrow" data-i18n="upload.stage">Stage 01</p>
+              <h3 data-i18n="upload.title">Upload Task</h3>
+            </div>
+            <label class="dropzone" for="file-input">
+              <input id="file-input" type="file" />
+              <span class="drop-title" data-i18n="upload.dropTitle">Drop file or click to browse</span>
+              <span class="drop-subtitle" data-i18n="upload.dropSubtitle">
+                Supports audio and video. Everything is normalized before inference.
+              </span>
+            </label>
+            <div class="file-meta" id="file-meta">
+              <span data-i18n="upload.noFile">No file selected</span>
+            </div>
+            <button id="create-task-button" class="primary-button" data-i18n="upload.createTask">Create Local Task</button>
+          </section>
+
+          <section class="panel status-panel">
+            <div class="panel-header">
+              <p class="eyebrow" data-i18n="progress.stage">Stage 02</p>
+              <h3 data-i18n="progress.title">Task Progress</h3>
+            </div>
+            <div class="status-strip" id="status-strip">
+              <div class="status-chip active" data-status-key="uploaded">uploaded</div>
+              <div class="status-chip" data-status-key="probing">probing</div>
+              <div class="status-chip" data-status-key="normalizing">normalizing</div>
+              <div class="status-chip" data-status-key="segmenting">segmenting</div>
+              <div class="status-chip" data-status-key="transcribing">transcribing</div>
+              <div class="status-chip" data-status-key="diarizing">diarizing</div>
+              <div class="status-chip" data-status-key="emotion_analyzing">emotion</div>
+              <div class="status-chip" data-status-key="merging">merging</div>
+              <div class="status-chip" data-status-key="completed">completed</div>
+            </div>
+            <div class="task-card" id="task-card">
+              <div>
+                <span data-i18n="progress.taskId">Task ID</span>
+                <strong data-i18n="progress.notCreated">Not created</strong>
+              </div>
+              <div>
+                <span data-i18n="progress.currentStage">Current Stage</span>
+                <strong data-i18n="progress.waiting">Waiting</strong>
+              </div>
+              <div>
+                <span data-i18n="progress.duration">Duration</span>
+                <strong>--</strong>
+              </div>
+            </div>
+            <div class="file-meta task-meta" id="task-meta">
+              <span data-i18n="progress.source">Source</span>
+              <strong data-i18n="progress.waitingForUpload">Waiting for file upload</strong>
+            </div>
+            <div class="task-log" id="task-log">
+              <div class="panel-header">
+                <p class="eyebrow" data-i18n="taskLog.eyebrow">Runtime</p>
+                <h3 data-i18n="taskLog.title">Task Log</h3>
+              </div>
+              <div class="task-log-grid" id="task-log-grid">
+                <div><span>Stage</span><strong>waiting</strong></div>
+                <div><span>VAD Segments</span><strong>0</strong></div>
+                <div><span>ASR Batches</span><strong>0</strong></div>
+                <div><span>ASR Segments</span><strong>0</strong></div>
+                <div><span>Diarization</span><strong>0</strong></div>
+                <div><span>Emotion</span><strong>0</strong></div>
+                <div><span>Fallback</span><strong>no</strong></div>
+                <div><span>ASR Model</span><strong>funasr-placeholder</strong></div>
+              </div>
+            </div>
+            <div class="task-log execution-log-panel">
+              <div class="panel-header">
+                <p class="eyebrow">Execution</p>
+                <h3>Execution Log</h3>
+              </div>
+              <div class="execution-log-list" id="execution-log-list"></div>
+            </div>
+            <div class="task-log">
+              <div class="panel-header">
+                <p class="eyebrow">Paths</p>
+                <h3>Project Paths</h3>
+              </div>
+              <div class="task-log-grid" id="path-log-grid">
+                <div><span>Input</span><strong>--</strong></div>
+                <div><span>Result</span><strong>--</strong></div>
+                <div><span>Models</span><strong>--</strong></div>
+              </div>
+            </div>
+            <div class="task-log">
+              <div class="panel-header">
+                <p class="eyebrow" data-i18n="cpu.eyebrow">CPU</p>
+                <h3 data-i18n="cpu.title">CPU Threads</h3>
+              </div>
+              <div class="status-actions">
+                <input id="cpu-threads-input" type="number" min="1" step="1" value="1" />
+                <button id="apply-cpu-threads-button" class="secondary-button" type="button" data-i18n="cpu.apply">Apply Threads</button>
+              </div>
+            </div>
+            <div class="task-log">
+              <div class="panel-header">
+                <p class="eyebrow" data-i18n="emotionControl.eyebrow">Emotion</p>
+                <h3 data-i18n="emotionControl.title">Emotion Analysis</h3>
+              </div>
+              <div class="status-actions">
+                <label class="inline-toggle">
+                  <input id="emotion-enabled-input" type="checkbox" checked />
+                  <span data-i18n="emotionControl.enabled">Enabled</span>
+                </label>
+                <button id="apply-emotion-enabled-button" class="secondary-button" type="button" data-i18n="emotionControl.apply">Apply</button>
+              </div>
+            </div>
+            <div class="error-panel" id="error-panel" hidden>
+              <div class="panel-header">
+                <p class="eyebrow" data-i18n="errors.eyebrow">Diagnostics</p>
+                <h3 data-i18n="errors.title">Error Details</h3>
+              </div>
+              <pre id="error-details"></pre>
+            </div>
+            <div class="status-actions">
+              <button id="refresh-task-button" class="secondary-button" data-i18n="progress.refresh">Refresh Task State</button>
+              <button id="run-task-button" class="primary-button" data-i18n="progress.runTask">Run Task</button>
+            </div>
+          </section>
+        </section>
+
+        <section class="panel results-panel">
+          <div class="panel-header split">
+            <div>
+              <p class="eyebrow" data-i18n="results.stage">Stage 03</p>
+              <h3 data-i18n="results.title">Transcript Review</h3>
+            </div>
+            <div class="filters">
+              <select id="speaker-filter">
+                <option value="all">All Speakers</option>
+              </select>
+              <select id="emotion-filter">
+                <option value="all">All Emotions</option>
+                <option value="positive">Positive</option>
+                <option value="neutral">Neutral</option>
+                <option value="negative">Negative</option>
+              </select>
+            </div>
+          </div>
+          <div class="transcript-list" id="transcript-list"></div>
+          <div class="results-actions">
+            <button id="open-output-folder-button" class="secondary-button" type="button" data-i18n="results.openOutputFolder" disabled>
+              Open Output Folder
+            </button>
+            <button id="export-txt-button" class="secondary-button" data-i18n="results.exportTxt">Export TXT</button>
+            <button id="export-json-button" class="primary-button" data-i18n="results.exportJson">Export JSON</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

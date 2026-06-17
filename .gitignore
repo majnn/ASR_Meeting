@@ -1,0 +1,24 @@
+.venv/
+.tmp/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Runtime data and model cache
+input/
+result/
+models/
+
+# Build artifacts
+build/
+dist/
+dist-desktop/
+
+# Desktop dependencies
+desktop/node_modules/
+
+# Local logs and temporary files
+*.log
+*.tmp

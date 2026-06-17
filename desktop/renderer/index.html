@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VoxPilot Desktop</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand-block">
+          <span class="signal-dot"></span>
+          <div>
+            <p>VOICE INTELLIGENCE</p>
+            <h1>VoxPilot</h1>
+            <small>声航</small>
+          </div>
+        </div>
+
+        <nav class="nav-stack">
+          <button class="nav-item active" type="button" data-i18n="navTranscribe">转写</button>
+          <button class="nav-item" type="button" data-i18n="navRuntime">运行</button>
+          <button class="nav-item" type="button" data-i18n="navArchive">归档</button>
+        </nav>
+
+        <section class="metric-panel">
+          <span data-i18n="backend">后端</span>
+          <strong id="backend-status">启动中</strong>
+        </section>
+        <section class="metric-panel">
+          <span data-i18n="model">模型</span>
+          <strong id="model-status">检查中</strong>
+        </section>
+        <section class="metric-panel accent">
+          <span data-i18n="output">输出目录</span>
+          <strong id="output-path">--</strong>
+        </section>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">VoxPilot / 声航</p>
+            <h2 data-i18n="title">本地会议转写驾驶舱</h2>
+          </div>
+          <div class="top-actions">
+            <div class="language-toggle" id="language-toggle" aria-label="Language">
+              <button class="active" type="button" data-language="zh">中文</button>
+              <button type="button" data-language="en">EN</button>
+            </div>
+            <button id="open-output-button" class="ghost-button" type="button" data-i18n="openOutput">打开输出目录</button>
+            <button id="refresh-button" class="ghost-button" type="button" data-i18n="refresh">刷新</button>
+          </div>
+        </header>
+
+        <section class="control-grid">
+          <section class="glass-panel intake-panel">
+            <div class="section-title">
+              <p class="eyebrow" data-i18n="input">输入</p>
+              <h3 data-i18n="dropRecording">拖入录音文件</h3>
+            </div>
+            <label class="drop-zone" id="drop-zone" for="file-input">
+              <input id="file-input" type="file" />
+              <span class="drop-core">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4v11m0-11 4 4m-4-4-4 4M5 16v2.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V16" />
+                </svg>
+              </span>
+              <strong id="file-name">选择音频或视频</strong>
+              <small id="file-detail">文件只保存在本机。</small>
+            </label>
+            <div class="action-row">
+              <button id="create-task-button" class="primary-button" type="button" data-i18n="createTask">创建任务</button>
+              <button id="run-task-button" class="primary-button run" type="button" data-i18n="run">运行</button>
+            </div>
+          </section>
+
+          <section class="glass-panel progress-panel">
+            <div class="section-title">
+              <p class="eyebrow" data-i18n="pipeline">流程</p>
+              <h3 id="task-title">暂无任务</h3>
+            </div>
+            <div class="stage-rail" id="stage-rail">
+              <span class="stage-card" data-stage="uploaded">
+                <span class="stage-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0-10 4 4m-4-4-4 4M5 15v4h14v-4" /></svg>
+                </span>
+                <span data-i18n="upload">上传</span>
+              </span>
+              <span class="stage-card" data-stage="probing">
+                <span class="stage-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12h7M12 12l4-4M12 12l4 4M4 12a8 8 0 0 1 14.6-4.6M4 12a8 8 0 0 0 14.6 4.6" /></svg>
+                </span>
+                <span data-i18n="probe">探测</span>
+              </span>
+              <span class="stage-card" data-stage="normalizing">
+                <span class="stage-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3l2-6 4 12 2-6h5" /></svg>
+                </span>
+                <span data-i18n="normalize">标准化</span>
+              </span>
+              <span class="stage-card" data-stage="segmenting">
+                <span class="stage-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5v14M9 8h6M9 12h6M9 16h6" /></svg>
+                </span>
+                <span>VAD</span>
+              </span>
+              <span class="stage-card" data-stage="transcribing">
+                <span class="stage-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M7 5v14M17 5v14M9 19h6" /></svg>
+                </span>
+                <span>ASR</span>
+              </span>
+              <span class="stage-card" data-stage="diarizing">
+                <span class="stage-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM3 20a5 5 0 0 1 10 0M11 20a5 5 0 0 1 10 0" /></svg>
+                </span>
+                <span data-i18n="speaker">说话人</span>
+              </span>
+              <span class="stage-card" data-stage="emotion_analyzing">
+                <span class="stage-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h3l2-5 4 10 2-5h5M12 4a8 8 0 0 1 8 8" /></svg>
+                </span>
+                <span data-i18n="emotion">情绪</span>
+              </span>
+              <span class="stage-card" data-stage="completed">
+                <span class="stage-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4 4L19 7" /></svg>
+                </span>
+                <span data-i18n="done">完成</span>
+              </span>
+            </div>
+            <div class="runtime-grid">
+              <div><span data-i18n="status">状态</span><strong id="task-status">等待中</strong></div>
+              <div><span data-i18n="duration">时长</span><strong id="task-duration">--</strong></div>
+              <div><span data-i18n="segments">片段</span><strong id="segment-count">0</strong></div>
+              <div><span data-i18n="taskId">任务 ID</span><strong id="task-id">--</strong></div>
+            </div>
+          </section>
+        </section>
+
+        <section class="result-console-grid">
+          <section class="glass-panel transcript-panel">
+            <div class="section-title split">
+              <div>
+                <p class="eyebrow" data-i18n="transcript">字幕</p>
+                <h3 data-i18n="review">查看</h3>
+              </div>
+              <div class="filter-row">
+                <button id="export-txt-button" class="ghost-button" type="button">TXT</button>
+                <button id="export-json-button" class="ghost-button" type="button">JSON</button>
+              </div>
+            </div>
+            <div class="transcript-list" id="transcript-list">
+              <article class="empty-state" data-i18n="transcriptEmpty">转写片段会显示在这里。</article>
+            </div>
+          </section>
+
+          <section class="glass-panel console-panel">
+            <div class="section-title split">
+              <div>
+                <p class="eyebrow" data-i18n="liveConsole">实时控制台</p>
+                <h3 data-i18n="logStream">运行日志</h3>
+              </div>
+              <div class="filter-row">
+                <button id="pause-log-button" class="ghost-button" type="button" data-i18n="pause">暂停</button>
+                <button id="clear-log-button" class="ghost-button" type="button" data-i18n="clear">清空</button>
+              </div>
+            </div>
+            <div class="console-stream" id="console-stream"></div>
+          </section>
+        </section>
+        <footer class="statusbar">
+          <span>VoxPilot</span>
+          <span data-i18n="statusReady">就绪</span>
+        </footer>
+      </main>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
