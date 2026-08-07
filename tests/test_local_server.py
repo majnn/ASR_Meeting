@@ -78,6 +78,37 @@ class LocalAppServerTests(unittest.TestCase):
 
         self.assertEqual(updated["cpu_threads"], 2)
 
+    def test_updates_inference_device_via_app_config_endpoint(self) -> None:
+        payload = json.dumps({"inference_device": "cpu"}).encode("utf-8")
+        request = Request(
+            f"{self.base_url}/api/app-config/inference-device",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+
+        with urlopen(request) as response:
+            updated = json.loads(response.read().decode("utf-8"))
+
+        self.assertEqual(updated["inference_device"], "cpu")
+        self.assertEqual(updated["resolved_inference_device"], "cpu")
+
+    def test_rejects_cuda_inference_device_when_unavailable(self) -> None:
+        self.server.gpu_info_provider = lambda: {"available": False, "name": None}
+        payload = json.dumps({"inference_device": "cuda"}).encode("utf-8")
+        request = Request(
+            f"{self.base_url}/api/app-config/inference-device",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+
+        with self.assertRaises(HTTPError) as context:
+            urlopen(request)
+
+        self.assertEqual(context.exception.code, 400)
+        self.assertIn("CUDA GPU is not available", context.exception.read().decode("utf-8"))
+
     def test_updates_emotion_enabled_via_app_config_endpoint(self) -> None:
         payload = json.dumps({"emotion_enabled": False}).encode("utf-8")
         request = Request(

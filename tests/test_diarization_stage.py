@@ -105,6 +105,7 @@ class CampPlusDiarizationRunnerTests(unittest.TestCase):
             model_name="cam++",
             vad_model_name="fsmn-vad",
             ncpu=2,
+            device="cuda:0",
             model_factory=fake_factory,
             cluster_backend_factory=FakeClusterBackend,
             audio_loader=fake_audio_loader,
@@ -122,7 +123,7 @@ class CampPlusDiarizationRunnerTests(unittest.TestCase):
         self.assertEqual(
             events,
             [
-                ("cluster-to", "cpu"),
+                ("cluster-to", "cuda:0"),
                 ("vad", "normalized.wav"),
                 ("load-audio", "normalized.wav"),
                 ("speaker", 2),

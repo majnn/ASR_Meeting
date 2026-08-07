@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from backend.src.domain.models import ArtifactManifest, TaskRecord, TaskStatus
 from backend.src.pipeline.asr import ASRSegment
+from backend.src.pipeline.runtime import LocalRuntimePipeline
 from backend.src.pipeline.diarization import DiarizationSegment
 from backend.src.pipeline.emotion import EmotionPrediction
 from backend.src.pipeline.runtime import LocalRuntimePipeline
@@ -41,6 +42,43 @@ class LocalRuntimePipelineTests(unittest.TestCase):
 
     def tearDown(self) -> None:
         shutil.rmtree(self.root, ignore_errors=True)
+
+    def test_update_inference_device_resets_loaded_runner_models(self) -> None:
+        class FakeRunner:
+            def __init__(self) -> None:
+                self.device = "cpu"
+                self._model = object()
+
+        class FakeStage:
+            def __init__(self) -> None:
+                self.device = "cpu"
+                self._model = object()
+                self._real_runner = FakeRunner()
+
+        asr_stage = FakeStage()
+        diarization_stage = type("FakeDiarizationStage", (), {"_real_runner": FakeRunner()})()
+        emotion_stage = type("FakeEmotionStage", (), {"_real_runner": FakeRunner()})()
+        segmenter = FakeRunner()
+        pipeline = LocalRuntimePipeline(
+            self.store,
+            segment_fn=segmenter.run if hasattr(segmenter, "run") else segmenter,
+            asr_stage=asr_stage,
+            diarization_stage=diarization_stage,
+            emotion_stage=emotion_stage,
+        )
+
+        pipeline.update_inference_device("cuda:0")
+
+        self.assertEqual(segmenter.device, "cuda:0")
+        self.assertIsNone(segmenter._model)
+        self.assertEqual(asr_stage.device, "cuda:0")
+        self.assertIsNone(asr_stage._model)
+        self.assertEqual(asr_stage._real_runner.device, "cuda:0")
+        self.assertIsNone(asr_stage._real_runner._model)
+        self.assertEqual(diarization_stage._real_runner.device, "cuda:0")
+        self.assertIsNone(diarization_stage._real_runner._model)
+        self.assertEqual(emotion_stage._real_runner.device, "cuda:0")
+        self.assertIsNone(emotion_stage._real_runner._model)
 
     def _write_test_wav(self, path: Path, duration_seconds: float = 8.0, sample_rate: int = 16000) -> None:
         frame_count = int(duration_seconds * sample_rate)

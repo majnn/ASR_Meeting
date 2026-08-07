@@ -65,12 +65,12 @@ class FunASRVadRunnerTests(unittest.TestCase):
             captured["factory_kwargs"] = kwargs
             return FakeModel()
 
-        runner = FunASRVadRunner(model_name="fsmn-vad", ncpu=2, model_factory=fake_factory)
+        runner = FunASRVadRunner(model_name="fsmn-vad", ncpu=2, device="cuda:0", model_factory=fake_factory)
 
         result = runner.run("D:/audio/normalized.wav")
 
         self.assertEqual(captured["factory_kwargs"]["model"], "fsmn-vad")
-        self.assertEqual(captured["factory_kwargs"]["device"], "cpu")
+        self.assertEqual(captured["factory_kwargs"]["device"], "cuda:0")
         self.assertEqual(captured["input"], "D:/audio/normalized.wav")
         self.assertEqual(
             result,

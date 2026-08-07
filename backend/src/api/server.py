@@ -12,6 +12,7 @@ from typing import Any, Callable
 from urllib.parse import unquote, urlparse
 
 from backend.src.api.routes.tasks import TaskRoutes
+from backend.src.config import get_gpu_info, resolve_inference_device
 from backend.src.pipeline.runtime import LocalRuntimePipeline
 from backend.src.storage.task_store import FileSystemTaskStore
 
@@ -40,6 +41,10 @@ class LocalAppServer:
             "pipeline": "Probe -> Normalize -> VAD -> ASR -> Spk -> Emotion",
             "model_name": "funasr-placeholder",
             "cpu_threads": 1,
+            "inference_device": "cpu",
+            "resolved_inference_device": "cpu",
+            "gpu_available": False,
+            "gpu_name": None,
             "input_dir": default_input_root.as_posix(),
             "result_dir": task_store.base_path.as_posix(),
             "modelscope_cache": "",
@@ -47,6 +52,7 @@ class LocalAppServer:
             "emotion_enabled": True,
         }
         self.folder_opener = folder_opener or self._open_folder_with_system
+        self.gpu_info_provider = get_gpu_info
         self._httpd: ThreadingHTTPServer | None = None
         self.base_url = f"http://{host}:{port}"
 
@@ -165,6 +171,27 @@ class LocalAppServer:
             cpu_threads = max(1, int(payload.get("cpu_threads", 1)))
             self.runtime_pipeline.update_cpu_threads(cpu_threads)
             self.app_config["cpu_threads"] = cpu_threads
+            self._send_json(handler, self.app_config)
+            return
+
+        if parsed.path == "/api/app-config/inference-device":
+            payload = json.loads(body.decode("utf-8"))
+            requested_device = str(payload.get("inference_device", "cpu")).strip().lower() or "cpu"
+            if requested_device not in {"cpu", "cuda", "auto"}:
+                self._send_text(handler, HTTPStatus.BAD_REQUEST, "Invalid inference device")
+                return
+            gpu_info = self.gpu_info_provider()
+            try:
+                resolved_device = resolve_inference_device(requested_device, gpu_info)
+            except RuntimeError as exc:
+                self._send_text(handler, HTTPStatus.BAD_REQUEST, str(exc))
+                return
+            self.runtime_pipeline.update_inference_device(resolved_device)
+            self.app_config["inference_device"] = requested_device
+            self.app_config["resolved_inference_device"] = resolved_device
+            self.app_config["gpu_available"] = bool(gpu_info.get("available"))
+            self.app_config["gpu_name"] = gpu_info.get("name")
+            self.app_config["mode"] = "offline-gpu" if resolved_device.startswith("cuda") else "offline-cpu"
             self._send_json(handler, self.app_config)
             return
 

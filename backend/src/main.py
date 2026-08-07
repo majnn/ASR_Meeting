@@ -8,7 +8,7 @@ import webbrowser
 from pathlib import Path
 
 from backend.src.api.server import LocalAppServer
-from backend.src.config import AppConfig
+from backend.src.config import AppConfig, resolve_inference_device
 from backend.src.model_diagnostics import build_model_diagnostics
 from backend.src.pipeline.asr import FunASRModelRunner, FunASRTranscriptionStage
 from backend.src.pipeline.diarization import CampPlusDiarizationRunner, SpeakerDiarizationStage
@@ -43,6 +43,7 @@ def _build_real_runner(project_root: Path, config: AppConfig) -> FunASRModelRunn
     runner_kwargs: dict[str, object] = {
         "model_name": resolved_model_name,
         "ncpu": config.funasr_cpu_threads,
+        "device": resolve_inference_device(config.inference_device),
     }
 
     if model_name == "FunAudioLLM/Fun-ASR-Nano-2512":
@@ -59,6 +60,7 @@ def _build_diarization_stage(config: AppConfig) -> SpeakerDiarizationStage:
         model_name=_resolve_cached_model_reference(config.modelscope_cache, config.diarization_model_name),
         vad_model_name=_resolve_cached_model_reference(config.modelscope_cache, config.diarization_vad_model_name),
         ncpu=config.funasr_cpu_threads,
+        device=resolve_inference_device(config.inference_device),
     )
     return SpeakerDiarizationStage(real_runner=real_runner)
 
@@ -67,6 +69,7 @@ def _build_emotion_stage(config: AppConfig) -> EmotionStage:
     real_runner = Emotion2VecRunner(
         model_name=_resolve_cached_model_reference(config.modelscope_cache, config.emotion_model_name),
         ncpu=config.funasr_cpu_threads,
+        device=resolve_inference_device(config.inference_device),
     )
     return EmotionStage(real_runner=real_runner)
 
@@ -75,6 +78,7 @@ def _build_segmenter(config: AppConfig) -> FunASRVadRunner:
     return FunASRVadRunner(
         model_name=_resolve_cached_model_reference(config.modelscope_cache, config.asr_vad_model_name),
         ncpu=config.funasr_cpu_threads,
+        device=resolve_inference_device(config.inference_device),
     )
 
 
@@ -89,6 +93,7 @@ def main(*, project_root: Path | None = None, open_browser: bool = False) -> Non
 
     task_store = FileSystemTaskStore(config.runtime_tasks_dir)
     frontend_root = config.frontend_dir
+    resolved_device = resolve_inference_device(config.inference_device)
 
     real_runner = _build_real_runner(project_root, config)
     asr_stage = FunASRTranscriptionStage(
@@ -96,6 +101,7 @@ def main(*, project_root: Path | None = None, open_browser: bool = False) -> Non
         ncpu=config.funasr_cpu_threads,
         real_runner=real_runner,
         max_batch_seconds=config.asr_batch_max_seconds,
+        device=resolved_device,
     )
     segmenter = _build_segmenter(config)
     diarization_stage = _build_diarization_stage(config)
@@ -125,7 +131,7 @@ def main(*, project_root: Path | None = None, open_browser: bool = False) -> Non
     if config.funasr_model_name:
         print(
             "FunASR real runner enabled with "
-            f"model={config.funasr_model_name} threads={config.funasr_cpu_threads}"
+            f"model={config.funasr_model_name} threads={config.funasr_cpu_threads} device={resolved_device}"
         )
         if real_runner and real_runner.remote_code_path:
             print(f"Using remote code: {real_runner.remote_code_path}")

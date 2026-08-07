@@ -160,6 +160,20 @@
             </div>
             <div class="task-log">
               <div class="panel-header">
+                <p class="eyebrow" data-i18n="device.eyebrow">Device</p>
+                <h3 data-i18n="device.title">Inference Device</h3>
+              </div>
+              <div class="status-actions">
+                <select id="inference-device-select">
+                  <option value="cpu" data-i18n="device.cpu">CPU</option>
+                  <option value="cuda" data-i18n="device.gpu">GPU</option>
+                  <option value="auto" data-i18n="device.auto">Auto</option>
+                </select>
+                <button id="apply-inference-device-button" class="secondary-button" type="button" data-i18n="device.apply">Apply</button>
+              </div>
+            </div>
+            <div class="task-log">
+              <div class="panel-header">
                 <p class="eyebrow" data-i18n="emotionControl.eyebrow">Emotion</p>
                 <h3 data-i18n="emotionControl.title">Emotion Analysis</h3>
               </div>

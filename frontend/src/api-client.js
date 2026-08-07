@@ -37,6 +37,14 @@ export class ApiClient {
     });
   }
 
+  async updateInferenceDevice(inferenceDevice) {
+    return this._requestJson("/api/app-config/inference-device", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ inference_device: inferenceDevice }),
+    });
+  }
+
   async updateEmotionEnabled(emotionEnabled) {
     return this._requestJson("/api/app-config/emotion", {
       method: "POST",

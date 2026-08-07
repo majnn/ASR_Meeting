@@ -23,6 +23,8 @@ const errorPanel = document.getElementById("error-panel");
 const errorDetails = document.getElementById("error-details");
 const cpuThreadsInput = document.getElementById("cpu-threads-input");
 const applyCpuThreadsButton = document.getElementById("apply-cpu-threads-button");
+const inferenceDeviceSelect = document.getElementById("inference-device-select");
+const applyInferenceDeviceButton = document.getElementById("apply-inference-device-button");
 const emotionEnabledInput = document.getElementById("emotion-enabled-input");
 const applyEmotionEnabledButton = document.getElementById("apply-emotion-enabled-button");
 const createTaskButton = document.getElementById("create-task-button");
@@ -94,6 +96,15 @@ const TRANSLATIONS = {
       title: "处理线程",
       apply: "应用线程数",
     },
+    device: {
+      eyebrow: "设备",
+      title: "推理设备",
+      cpu: "CPU",
+      gpu: "GPU",
+      auto: "自动",
+      apply: "应用",
+      gpuUnavailable: "CUDA GPU 不可用",
+    },
     emotionControl: {
       eyebrow: "情感",
       title: "情感识别",
@@ -140,6 +151,8 @@ const TRANSLATIONS = {
       placeholder: "占位模式 / 待接入",
       pipelineUnavailable: "处理管线不可用",
       offlineCpu: "离线 / CPU",
+      offlineGpu: "离线 / GPU",
+      offlineAuto: "离线 / 自动",
       threads: "线程",
     },
     stageNames: {
@@ -222,6 +235,15 @@ const TRANSLATIONS = {
       title: "CPU Threads",
       apply: "Apply Threads",
     },
+    device: {
+      eyebrow: "Device",
+      title: "Inference Device",
+      cpu: "CPU",
+      gpu: "GPU",
+      auto: "Auto",
+      apply: "Apply",
+      gpuUnavailable: "CUDA GPU is not available",
+    },
     emotionControl: {
       eyebrow: "Emotion",
       title: "Emotion Analysis",
@@ -268,6 +290,8 @@ const TRANSLATIONS = {
       placeholder: "Placeholder / Pending",
       pipelineUnavailable: "Pipeline unavailable",
       offlineCpu: "Offline / CPU",
+      offlineGpu: "Offline / GPU",
+      offlineAuto: "Offline / Auto",
       threads: "threads",
     },
     stageNames: {
@@ -503,6 +527,24 @@ function setRailStatus(keyOrValue, isRaw = false) {
   railStatus.textContent = isRaw ? keyOrValue : t(`status.${keyOrValue}`);
 }
 
+function runtimeModeLabel(config) {
+  if (!config) {
+    return t("runtime.offlineCpu");
+  }
+  if (config.inference_device === "auto") {
+    return t("runtime.offlineAuto");
+  }
+  return String(config.resolved_inference_device || "").startsWith("cuda") ? t("runtime.offlineGpu") : t("runtime.offlineCpu");
+}
+
+function runtimeDeviceLabel(config) {
+  const resolvedDevice = String(config?.resolved_inference_device || "cpu");
+  if (!resolvedDevice.startsWith("cuda")) {
+    return "CPU";
+  }
+  return config?.gpu_name ? `GPU: ${config.gpu_name}` : "GPU";
+}
+
 function applyAppConfig(config) {
   appConfig = config;
   if (!config) {
@@ -512,14 +554,17 @@ function applyAppConfig(config) {
     renderPathLog(null);
     return;
   }
-  railMode.textContent = config.mode === "offline-cpu" ? t("runtime.offlineCpu") : config.mode;
+  railMode.textContent = runtimeModeLabel(config);
   railPipeline.textContent = config.pipeline ?? t("runtime.pipelineUnavailable");
   const emotionState = config.emotion_enabled ? t("emotionControl.on") : t("emotionControl.off");
   railRuntime.textContent = config.real_asr_enabled
-    ? `${config.model_name} / ${config.cpu_threads} ${t("runtime.threads")} / ${t("emotionControl.title")}: ${emotionState}`
+    ? `${config.model_name} / ${runtimeDeviceLabel(config)} / ${config.cpu_threads} ${t("runtime.threads")} / ${t("emotionControl.title")}: ${emotionState}`
     : t("runtime.placeholder");
   if (cpuThreadsInput) {
     cpuThreadsInput.value = String(config.cpu_threads ?? 1);
+  }
+  if (inferenceDeviceSelect) {
+    inferenceDeviceSelect.value = config.inference_device ?? "cpu";
   }
   if (emotionEnabledInput) {
     emotionEnabledInput.checked = config.emotion_enabled !== false;
@@ -887,6 +932,16 @@ applyCpuThreadsButton.addEventListener("click", async () => {
   const cpuThreads = Math.max(1, Number.parseInt(cpuThreadsInput.value || "1", 10) || 1);
   try {
     applyAppConfig(await client.updateCpuThreads(cpuThreads));
+    setRailStatus("ready");
+    renderErrorDetails("");
+  } catch (error) {
+    reportRequestError(error);
+  }
+});
+
+applyInferenceDeviceButton.addEventListener("click", async () => {
+  try {
+    applyAppConfig(await client.updateInferenceDevice(inferenceDeviceSelect.value));
     setRailStatus("ready");
     renderErrorDetails("");
   } catch (error) {

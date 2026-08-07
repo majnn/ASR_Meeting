@@ -21,6 +21,7 @@ class CampPlusDiarizationRunner:
         model_name: str,
         vad_model_name: str,
         ncpu: int,
+        device: str = "cpu",
         model_factory: Callable[..., Any] | None = None,
         cluster_backend_factory: Callable[[], Any] | None = None,
         audio_loader: Callable[[str], tuple[list[float], int]] | None = None,
@@ -29,6 +30,7 @@ class CampPlusDiarizationRunner:
         self.model_name = model_name
         self.vad_model_name = vad_model_name
         self.ncpu = ncpu
+        self.device = device
         self.model_factory = model_factory
         self.cluster_backend_factory = cluster_backend_factory
         self.audio_loader = audio_loader or self._load_wav_audio
@@ -45,18 +47,18 @@ class CampPlusDiarizationRunner:
             raise RuntimeError("FunASR diarization dependencies are not installed in the project environment") from exc
 
         if self._cluster_backend is None:
-            self._cluster_backend = cluster_factory().to("cpu")
+            self._cluster_backend = cluster_factory().to(self.device)
         if self._vad_model is None:
             self._vad_model = factory(
                 model=self.vad_model_name,
-                device="cpu",
+                device=self.device,
                 ncpu=self.ncpu,
                 disable_update=self.disable_update,
             )
         if self._speaker_model is None:
             self._speaker_model = factory(
                 model=self.model_name,
-                device="cpu",
+                device=self.device,
                 ncpu=self.ncpu,
                 disable_update=self.disable_update,
             )

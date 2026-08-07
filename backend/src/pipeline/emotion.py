@@ -19,12 +19,14 @@ class Emotion2VecRunner:
         *,
         model_name: str,
         ncpu: int,
+        device: str = "cpu",
         model_factory: Callable[..., Any] | None = None,
         disable_update: bool = True,
         batch_size: int = 32,
     ) -> None:
         self.model_name = model_name
         self.ncpu = ncpu
+        self.device = device
         self.model_factory = model_factory
         self.disable_update = disable_update
         self.batch_size = max(1, batch_size)
@@ -41,7 +43,7 @@ class Emotion2VecRunner:
         if self._model is None:
             self._model = factory(
                 model=self.model_name,
-                device="cpu",
+                device=self.device,
                 ncpu=self.ncpu,
                 disable_update=self.disable_update,
             )

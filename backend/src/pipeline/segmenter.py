@@ -20,11 +20,13 @@ class FunASRVadRunner:
         *,
         model_name: str,
         ncpu: int,
+        device: str = "cpu",
         model_factory: Callable[..., Any] | None = None,
         disable_update: bool = True,
     ) -> None:
         self.model_name = model_name
         self.ncpu = ncpu
+        self.device = device
         self.model_factory = model_factory
         self.disable_update = disable_update
         self._model = None
@@ -38,7 +40,7 @@ class FunASRVadRunner:
         if self._model is None:
             self._model = factory(
                 model=self.model_name,
-                device="cpu",
+                device=self.device,
                 ncpu=self.ncpu,
                 disable_update=self.disable_update,
             )

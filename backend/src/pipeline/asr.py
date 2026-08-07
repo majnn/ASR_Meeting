@@ -26,12 +26,14 @@ class FunASRModelRunner:
         model_name: str,
         ncpu: int,
         model_factory: Callable[..., Any] | None = None,
+        device: str = "cpu",
         trust_remote_code: bool = False,
         remote_code_path: str | None = None,
         disable_update: bool = True,
     ) -> None:
         self.model_name = model_name
         self.ncpu = ncpu
+        self.device = device
         self.model_factory = model_factory
         self.trust_remote_code = trust_remote_code
         self.remote_code_path = remote_code_path
@@ -51,7 +53,7 @@ class FunASRModelRunner:
         if self._model is None:
             model_kwargs: dict[str, object] = {
                 "model": self.model_name,
-                "device": "cpu",
+                "device": self.device,
                 "ncpu": self.ncpu,
                 "disable_update": self.disable_update,
             }
@@ -119,14 +121,16 @@ class FunASRTranscriptionStage:
         runner: Callable[[list[VADSegment]], list[dict[str, object]]] | None = None,
         real_runner: FunASRModelRunner | Any | None = None,
         max_batch_seconds: float = 20.0,
+        device: str = "cpu",
     ) -> None:
         self.model_name = model_name
         self.ncpu = ncpu
+        self.device = device
         self.max_batch_seconds = max_batch_seconds
         self._runner = runner or self._default_runner
         self._real_runner = real_runner
         if self._real_runner is None and self._should_enable_real_runner(model_name):
-            self._real_runner = FunASRModelRunner(model_name=model_name, ncpu=ncpu)
+            self._real_runner = FunASRModelRunner(model_name=model_name, ncpu=ncpu, device=device)
 
     def transcribe_batch(self, batch: list[VADSegment]) -> list[ASRSegment]:
         if not batch:

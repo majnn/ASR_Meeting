@@ -60,6 +60,7 @@ class Emotion2VecRunnerTests(unittest.TestCase):
         runner = Emotion2VecRunner(
             model_name="emotion2vec_plus_base",
             ncpu=2,
+            device="cuda:0",
             model_factory=lambda **kwargs: FakeModel(),
         )
 
@@ -76,22 +77,29 @@ class Emotion2VecRunnerTests(unittest.TestCase):
 
     def test_runner_batches_large_segment_lists(self) -> None:
         calls = []
+        factory_kwargs = {}
 
         class FakeModel:
             def generate(self, input, **kwargs):
                 calls.append(list(input))
                 return [{"emotion": "neutral", "confidence": 0.5} for _ in input]
 
+        def fake_factory(**kwargs):
+            factory_kwargs.update(kwargs)
+            return FakeModel()
+
         runner = Emotion2VecRunner(
             model_name="emotion2vec_plus_base",
             ncpu=2,
-            model_factory=lambda **kwargs: FakeModel(),
+            device="cuda:0",
+            model_factory=fake_factory,
             batch_size=2,
         )
 
         result = runner.run(["seg1.wav", "seg2.wav", "seg3.wav", "seg4.wav", "seg5.wav"])
 
         self.assertEqual(len(result), 5)
+        self.assertEqual(factory_kwargs["device"], "cuda:0")
         self.assertEqual(calls, [["seg1.wav", "seg2.wav"], ["seg3.wav", "seg4.wav"], ["seg5.wav"]])
 
 

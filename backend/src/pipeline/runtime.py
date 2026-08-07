@@ -61,6 +61,15 @@ class LocalRuntimePipeline:
     def update_emotion_enabled(self, enabled: bool) -> None:
         self.emotion_enabled = bool(enabled)
 
+    def update_inference_device(self, device: str) -> None:
+        self._update_runner_device(self.segment_fn, device)
+        self._update_runner_device(self.asr_stage, device)
+        self._update_runner_device(getattr(self.asr_stage, "_real_runner", None), device)
+        self._update_runner_device(self.diarization_stage, device)
+        self._update_runner_device(getattr(self.diarization_stage, "_real_runner", None), device)
+        self._update_runner_device(self.emotion_stage, device)
+        self._update_runner_device(getattr(self.emotion_stage, "_real_runner", None), device)
+
     def _update_runner_threads(self, target: object | None, cpu_threads: int) -> None:
         if target is None:
             return
@@ -72,6 +81,19 @@ class LocalRuntimePipeline:
             setattr(target, "ncpu", cpu_threads)
         if hasattr(target, "_model"):
             setattr(target, "_model", None)
+
+    def _update_runner_device(self, target: object | None, device: str) -> None:
+        if target is None:
+            return
+        bound_self = getattr(target, "__self__", None)
+        if bound_self is not None:
+            self._update_runner_device(bound_self, device)
+            return
+        if hasattr(target, "device"):
+            setattr(target, "device", device)
+        for attribute_name in ("_model", "_vad_model", "_speaker_model", "_cluster_backend"):
+            if hasattr(target, attribute_name):
+                setattr(target, attribute_name, None)
 
     def run_task(self, task_id: str) -> dict[str, object]:
         record = self.store.load_task(task_id)

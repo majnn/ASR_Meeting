@@ -1,6 +1,7 @@
 ﻿import unittest
 
 from backend.src.pipeline.asr import ASRSegment, FunASRTranscriptionStage
+from backend.src.pipeline.asr import FunASRModelRunner
 from backend.src.pipeline.segmenter import VADSegment
 
 
@@ -45,6 +46,31 @@ class FunASRTranscriptionStageTests(unittest.TestCase):
         stage = FunASRTranscriptionStage(model_name="funasr-nano", ncpu=2)
 
         self.assertEqual(stage.transcribe_batch([]), [])
+
+
+class FunASRModelRunnerTests(unittest.TestCase):
+    def test_runner_passes_configured_device_to_factory(self) -> None:
+        captured = {}
+
+        class FakeModel:
+            def generate(self, **kwargs):
+                return [{"text": "hello", "language": "en", "confidence": 0.9}]
+
+        def fake_factory(**kwargs):
+            captured.update(kwargs)
+            return FakeModel()
+
+        runner = FunASRModelRunner(
+            model_name="funasr-nano",
+            ncpu=2,
+            device="cuda:0",
+            model_factory=fake_factory,
+        )
+
+        result = runner.run_many(["segment.wav"])
+
+        self.assertEqual(captured["device"], "cuda:0")
+        self.assertEqual(result, [{"text": "hello", "language": "en", "confidence": 0.9}])
 
 
 if __name__ == "__main__":

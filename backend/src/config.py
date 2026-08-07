@@ -13,6 +13,8 @@ MODEL_ALIASES = {
     "nano": "FunAudioLLM/Fun-ASR-Nano-2512",
 }
 
+INFERENCE_DEVICES = {"cpu", "cuda", "auto"}
+
 
 @dataclass(slots=True, frozen=True)
 class AppConfig:
@@ -31,21 +33,28 @@ class AppConfig:
     diarization_vad_model_name: str
     emotion_model_name: str
     emotion_enabled: bool
+    inference_device: str = "cpu"
 
     def to_public_dict(self) -> dict[str, object]:
         from backend.src.model_diagnostics import build_model_diagnostics
 
         model_name = self.funasr_model_name or "funasr-placeholder"
+        gpu_info = get_gpu_info()
+        resolved_device = resolve_inference_device(self.inference_device, gpu_info)
         pipeline = "Probe -> Normalize -> VAD -> ASR -> Spk -> Emotion -> Merge"
         if not self.emotion_enabled:
             pipeline = "Probe -> Normalize -> VAD -> ASR -> Spk -> Merge"
         return {
-            "mode": "offline-cpu",
+            "mode": "offline-gpu" if resolved_device.startswith("cuda") else "offline-cpu",
             "pipeline": pipeline,
             "input_dir": self.input_dir.as_posix(),
             "result_dir": self.result_dir.as_posix(),
             "model_name": model_name,
             "cpu_threads": self.funasr_cpu_threads,
+            "inference_device": self.inference_device,
+            "resolved_inference_device": resolved_device,
+            "gpu_available": gpu_info["available"],
+            "gpu_name": gpu_info["name"],
             "modelscope_cache": self.modelscope_cache.as_posix(),
             "real_asr_enabled": self.funasr_model_name is not None,
             "asr_vad_model_name": self.asr_vad_model_name,
@@ -69,6 +78,7 @@ class AppConfig:
         raw_model_name = os.environ.get("FUNASR_MODEL_NAME", "").strip()
         raw_model_alias = os.environ.get("ASR_MODEL_ALIAS", "").strip().lower()
         raw_cpu_threads = os.environ.get("FUNASR_CPU_THREADS", "1").strip() or "1"
+        raw_inference_device = os.environ.get("ASR_INFERENCE_DEVICE", "cpu").strip().lower() or "cpu"
         asr_vad_model_name = os.environ.get("ASR_VAD_MODEL_NAME", "fsmn-vad").strip() or "fsmn-vad"
         asr_batch_max_seconds = float(os.environ.get("ASR_BATCH_MAX_SECONDS", "20").strip() or "20")
         diarization_model_name = os.environ.get("DIARIZATION_MODEL_NAME", "cam++").strip() or "cam++"
@@ -77,6 +87,7 @@ class AppConfig:
         emotion_enabled = _parse_bool(os.environ.get("ASR_MEETING_ENABLE_EMOTION"), default=True)
         funasr_model_name = raw_model_name or MODEL_ALIASES.get(raw_model_alias) or None
         funasr_cpu_threads = max(1, int(raw_cpu_threads))
+        inference_device = raw_inference_device if raw_inference_device in INFERENCE_DEVICES else "cpu"
         return cls(
             host=host,
             port=port,
@@ -87,6 +98,7 @@ class AppConfig:
             modelscope_cache=modelscope_cache,
             funasr_model_name=funasr_model_name,
             funasr_cpu_threads=funasr_cpu_threads,
+            inference_device=inference_device,
             asr_vad_model_name=asr_vad_model_name,
             asr_batch_max_seconds=max(asr_batch_max_seconds, 1.0),
             diarization_model_name=diarization_model_name,
@@ -105,3 +117,30 @@ def _parse_bool(raw_value: str | None, *, default: bool) -> bool:
     if normalized in {"0", "false", "no", "n", "off"}:
         return False
     return default
+
+
+def get_gpu_info() -> dict[str, object]:
+    try:
+        import torch
+    except ModuleNotFoundError:
+        return {"available": False, "name": None}
+    try:
+        available = bool(torch.cuda.is_available())
+        name = torch.cuda.get_device_name(0) if available else None
+    except Exception:
+        return {"available": False, "name": None}
+    return {"available": available, "name": name}
+
+
+def resolve_inference_device(inference_device: str, gpu_info: dict[str, object] | None = None) -> str:
+    normalized = inference_device.strip().lower()
+    if normalized == "cpu":
+        return "cpu"
+    gpu_info = gpu_info or get_gpu_info()
+    if normalized == "auto":
+        return "cuda:0" if gpu_info.get("available") else "cpu"
+    if normalized == "cuda":
+        if not gpu_info.get("available"):
+            raise RuntimeError("CUDA GPU is not available")
+        return "cuda:0"
+    return "cpu"

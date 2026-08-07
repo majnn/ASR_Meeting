@@ -28,6 +28,7 @@ class AppConfigTests(unittest.TestCase):
         self.assertEqual(config.modelscope_cache, project_root / "models" / "modelscope-cache")
         self.assertIsNone(config.funasr_model_name)
         self.assertEqual(config.funasr_cpu_threads, 1)
+        self.assertEqual(config.inference_device, "cpu")
         self.assertEqual(config.asr_vad_model_name, "fsmn-vad")
         self.assertEqual(config.asr_batch_max_seconds, 20.0)
         self.assertEqual(config.diarization_model_name, "cam++")
@@ -43,6 +44,7 @@ class AppConfigTests(unittest.TestCase):
         os.environ["MODELSCOPE_CACHE"] = "D:/088 Coding/ASR_Meeting/custom-models/custom-cache"
         os.environ["FUNASR_MODEL_NAME"] = "paraformer-zh"
         os.environ["FUNASR_CPU_THREADS"] = "4"
+        os.environ["ASR_INFERENCE_DEVICE"] = "cuda"
         os.environ["ASR_VAD_MODEL_NAME"] = "custom-asr-vad"
         os.environ["ASR_BATCH_MAX_SECONDS"] = "12.5"
         os.environ["DIARIZATION_MODEL_NAME"] = "custom-cam"
@@ -60,6 +62,7 @@ class AppConfigTests(unittest.TestCase):
         self.assertEqual(config.modelscope_cache, Path("D:/088 Coding/ASR_Meeting/custom-models/custom-cache"))
         self.assertEqual(config.funasr_model_name, "paraformer-zh")
         self.assertEqual(config.funasr_cpu_threads, 4)
+        self.assertEqual(config.inference_device, "cuda")
         self.assertEqual(config.asr_vad_model_name, "custom-asr-vad")
         self.assertEqual(config.asr_batch_max_seconds, 12.5)
         self.assertEqual(config.diarization_model_name, "custom-cam")
@@ -86,14 +89,26 @@ class AppConfigTests(unittest.TestCase):
         os.environ["FUNASR_CPU_THREADS"] = "8"
         os.environ["ASR_BATCH_MAX_SECONDS"] = "45"
         os.environ["ASR_MEETING_ENABLE_EMOTION"] = "0"
+        os.environ["ASR_INFERENCE_DEVICE"] = "auto"
         config = AppConfig.from_env(Path("D:/088 Coding/ASR_Meeting"))
 
         payload = config.to_public_dict()
 
         self.assertEqual(payload["cpu_threads"], 8)
+        self.assertEqual(payload["inference_device"], "auto")
+        self.assertIn(payload["resolved_inference_device"], {"cpu", "cuda:0"})
+        self.assertIn("gpu_available", payload)
+        self.assertIn("gpu_name", payload)
         self.assertEqual(payload["asr_batch_max_seconds"], 45.0)
         self.assertFalse(payload["emotion_enabled"])
         self.assertIn("VAD -> ASR -> Spk -> Merge", payload["pipeline"])
+
+    def test_from_env_rejects_unknown_inference_device(self) -> None:
+        os.environ["ASR_INFERENCE_DEVICE"] = "tpu"
+
+        config = AppConfig.from_env(Path("D:/088 Coding/ASR_Meeting"))
+
+        self.assertEqual(config.inference_device, "cpu")
 
     def test_from_env_reads_frontend_dir_override(self) -> None:
         os.environ["ASR_MEETING_FRONTEND_DIR"] = "D:/portable/ASR Meeting/frontend/src"
@@ -111,6 +126,7 @@ class AppConfigTests(unittest.TestCase):
         runner = _build_real_runner(project_root, config)
 
         self.assertIsNotNone(runner)
+        self.assertEqual(runner.device, "cpu")
         self.assertTrue(runner.trust_remote_code)
         self.assertEqual(
             runner.remote_code_path,
